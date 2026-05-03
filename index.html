@@ -40,6 +40,36 @@
             box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
         }
 
+        /* Efecto Tarjeta 3D (Flip Card) */
+        .flip-card {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+        }
+
         /* Custom scrollbar for sidebar and main content */
         ::-webkit-scrollbar {
             width: 10px;
@@ -72,7 +102,7 @@
 
         <div class="p-6 border-t border-slate-800 bg-slate-800/30">
             <button onclick="toggleUceMode()" id="uce-btn" class="w-full flex items-center justify-center gap-3 bg-slate-800 hover:bg-purple-600 border border-slate-700 hover:border-purple-500 p-4 rounded-2xl transition-all text-xl font-bold text-purple-300 hover:text-white shadow-lg">
-                <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Modo Simple (UCE)</span>
+                <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Magia</span>
             </button>
         </div>
     </aside>
@@ -88,7 +118,7 @@
                 <h2 id="header-title" class="text-xl lg:text-2xl font-bold text-slate-300 tracking-wide uppercase">Bienvenida</h2>
             </div>
             <div id="uce-indicator" class="hidden items-center gap-2 text-pink-400 font-bold bg-pink-500/10 px-4 py-2 rounded-full border border-pink-500/30 text-sm lg:text-base">
-                <i class="fa-solid fa-wand-magic-sparkles"></i> <span class="hidden sm:inline">Texto simplificado activado</span>
+                <i class="fa-solid fa-wand-magic-sparkles"></i> <span class="hidden sm:inline">Magia activada</span>
             </div>
         </header>
 
@@ -263,17 +293,41 @@
         }
 
         function renderIdeas() {
-            const standardText = "Piensa en tus 3 películas, series o videojuegos favoritos del momento.<br><br>¿Crees que te intentan enseñar lo que está bien y lo que está mal, o son solo diversión pura sin mensaje?";
-            const uceText = "Piensa en tu serie o videojuego favorito ahora mismo.<br><br>¿Crees que los creadores quieren enseñarte a ser buena persona, o solo quieren que te diviertas?";
-            const text = isUceMode ? uceText : standardText;
+            // Textos para la cara frontal (La Tarea)
+            const frontStandard = "Anota en un papel tus 3 películas, series o videojuegos favoritos del momento.<br><br><span class='text-blue-400 font-bold'>¡Prepárate para compartirlos con la clase!</span>";
+            const frontUce = "Anota en un papel tu serie o videojuego favorito ahora mismo.<br><br><span class='text-blue-400 font-bold'>¡Nos lo vas a contar en un momento!</span>";
+            
+            // Textos para la cara trasera (La Pregunta Ética)
+            const backStandard = "¿Crees que te intentan enseñar lo que está bien y lo que está mal, o son solo diversión pura sin mensaje?";
+            const backUce = "¿Crees que los creadores quieren enseñarte a ser buena persona, o solo quieren que te diviertas?";
+            
+            const frontText = isUceMode ? frontUce : frontStandard;
+            const backText = isUceMode ? backUce : backStandard;
 
             contentArea.innerHTML = `
                 <div class="text-center fade-in w-full max-w-6xl m-auto py-10">
-                    <i class="fa-solid fa-brain text-6xl lg:text-7xl text-blue-500 mb-8 drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]"></i>
                     <h2 class="text-5xl lg:text-6xl font-black text-white mb-12">¿De qué nos alimentamos?</h2>
                     
-                    <div class="bg-slate-800/80 border-2 border-slate-700 p-8 lg:p-12 rounded-3xl mb-12 shadow-2xl">
-                        <p class="text-2xl lg:text-4xl text-slate-200 leading-normal">${text}</p>
+                    <!-- Tarjeta Giratoria 3D -->
+                    <div class="flip-card w-full max-w-4xl mx-auto h-80 lg:h-96 mb-12 cursor-pointer group" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner w-full h-full" id="idea-card">
+                            
+                            <!-- Cara Frontal -->
+                            <div class="flip-card-front bg-slate-800/80 border-2 border-slate-700 px-8 py-4 lg:px-12 rounded-3xl shadow-2xl transition group-hover:border-blue-500">
+                                <i class="fa-solid fa-pen-to-square text-5xl lg:text-7xl text-blue-500 mb-8 drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]"></i>
+                                <p class="text-2xl lg:text-4xl text-slate-200 leading-normal">${frontText}</p>
+                                <p class="text-slate-500 mt-8 animate-pulse font-bold text-sm lg:text-base uppercase tracking-widest">
+                                    <i class="fa-solid fa-hand-pointer"></i> Toca la tarjeta para revelar la pregunta
+                                </p>
+                            </div>
+                            
+                            <!-- Cara Trasera -->
+                            <div class="flip-card-back bg-indigo-900/90 border-2 border-indigo-500 px-8 py-4 lg:px-12 rounded-3xl shadow-[0_0_40px_rgba(99,102,241,0.4)]">
+                                <i class="fa-solid fa-brain text-5xl lg:text-7xl text-purple-400 mb-8 drop-shadow-[0_0_15px_rgba(168,85,247,0.5)]"></i>
+                                <p class="text-3xl lg:text-5xl text-white leading-normal font-bold">${backText}</p>
+                            </div>
+
+                        </div>
                     </div>
 
                     <div class="flex justify-center gap-6 mt-8">
