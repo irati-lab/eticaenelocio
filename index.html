@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clase UD6: Dilemas a Escena</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&display=swap');
+        
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+            overflow: hidden; 
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #a855f7, #ec4899); /* Purple to Pink */
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .corner-box {
+            transition: all 0.3s ease;
+        }
+        
+        .corner-box:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
+        }
+
+        /* Custom scrollbar for sidebar and main content */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 5px;
+            border: 2px solid #0f172a;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex">
+
+    <!-- Sidebar / Cronograma -->
+    <aside class="w-80 bg-slate-900 border-r border-slate-800 flex flex-col z-50 shadow-2xl relative flex-shrink-0 hidden md:flex">
+        <div class="p-6 border-b border-slate-800">
+            <h1 class="text-3xl font-black tracking-tight"><span class="gradient-text">ÉTICA</span> <span class="text-slate-400 font-light">IESO</span></h1>
+            <p class="text-slate-400 text-sm mt-1 uppercase tracking-widest font-bold">1 Hora • Cronograma</p>
+        </div>
+        
+        <nav class="flex-grow p-4 flex flex-col gap-2 overflow-y-auto" id="sidebar-nav">
+            <!-- Navigation buttons injected by JS -->
+        </nav>
+
+        <div class="p-6 border-t border-slate-800 bg-slate-800/30">
+            <button onclick="toggleUceMode()" id="uce-btn" class="w-full flex items-center justify-center gap-3 bg-slate-800 hover:bg-purple-600 border border-slate-700 hover:border-purple-500 p-4 rounded-2xl transition-all text-xl font-bold text-purple-300 hover:text-white shadow-lg">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Modo Simple (UCE)</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main View Area -->
+    <main class="flex-grow flex flex-col bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-slate-800 via-slate-900 to-black relative h-full">
+        
+        <!-- Header -->
+        <header class="h-20 px-6 lg:px-10 flex items-center justify-between border-b border-slate-800/50 bg-slate-900/50 backdrop-blur-sm z-40 flex-shrink-0">
+            <div class="flex items-center gap-4">
+                <!-- Mobile sidebar toggle (optional if needed) -->
+                <i class="fa-solid fa-bars text-slate-400 md:hidden text-2xl"></i>
+                <h2 id="header-title" class="text-xl lg:text-2xl font-bold text-slate-300 tracking-wide uppercase">Bienvenida</h2>
+            </div>
+            <div id="uce-indicator" class="hidden items-center gap-2 text-pink-400 font-bold bg-pink-500/10 px-4 py-2 rounded-full border border-pink-500/30 text-sm lg:text-base">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> <span class="hidden sm:inline">Texto simplificado activado</span>
+            </div>
+        </header>
+
+        <!-- Dynamic Content (Scrolling Area) -->
+        <div id="app-content" class="flex-grow flex flex-col overflow-y-auto relative p-6 lg:p-12">
+            <!-- Content injected via JS -->
+        </div>
+
+    </main>
+
+    <script>
+        // --- DATA DE LA CLASE COMPLETA ---
+
+        const sections = [
+            { id: '1_intro', icon: 'fa-door-open', title: '1. Cierre UD5 y Bienvenida', time: '10 min' },
+            { id: '2_ideas', icon: 'fa-cloud-bolt', title: '2. Lluvia de ideas', time: '15 min' },
+            { id: '3_thanos', icon: 'fa-hand-sparkles', title: '3. El caso Thanos', time: '10 min' },
+            { id: '4_pasillo', icon: 'fa-arrows-left-right', title: '4. Dinámica: El Pasillo', time: '10 min' },
+            { id: '5_esquinas', icon: 'fa-border-all', title: '5. Dinámica: 4 Esquinas', time: '10 min' },
+            { id: '6_cierre', icon: 'fa-flag-checkered', title: '6. Misión Final', time: '5 min' }
+        ];
+
+        // Datos para dinámicas
+        const pasilloData = [
+            {
+                standard: "Las películas y videojuegos tienen la obligación moral de enseñarnos buenos valores.",
+                uce: "¿Los dibujos y videojuegos tienen que enseñarnos siempre a ser buenas personas?",
+                leftLabel: "TOTALMENTE EN DESACUERDO",
+                rightLabel: "TOTALMENTE DE ACUERDO"
+            },
+            {
+                standard: "Es aceptable que un influencer promocione marcas que contaminan el planeta, si le pagan muy bien.",
+                uce: "¿Está bien que tu Youtuber favorito venda camisetas que ensucian el planeta por ganar mucho dinero?",
+                leftLabel: "NO, NUNCA",
+                rightLabel: "SÍ, ES SU TRABAJO"
+            }
+        ];
+
+        const esquinasData = [
+            {
+                standard: "Eres un Streamer muy famoso. Te ofrecen 1 MILLÓN DE EUROS por ser la cara de un nuevo videojuego. Pero descubres que la empresa que lo hizo explota a sus trabajadores. Si dices que no, contratarán a otro.",
+                uce: "Te quieren regalar el videojuego que más deseas en el mundo, pero sabes que para hacerlo han tratado muy mal a los trabajadores. ¿Qué haces?",
+                options: [
+                    { standard: "Acepto el dinero y no digo nada. (El daño ya está hecho).", uce: "Juego y me olvido del tema." },
+                    { standard: "Rechazo el dinero y hago un vídeo denunciando a la empresa.", uce: "No lo juego y me quejo." },
+                    { standard: "Acepto el dinero, pero dono la mitad a una ONG.", uce: "Juego, pero intento ayudar a los trabajadores." },
+                    { standard: "Hago una encuesta en redes y que mis seguidores elijan.", uce: "Le pregunto a un amigo qué debo hacer." }
+                ]
+            }
+        ];
+
+        // --- ESTADO ---
+        let currentSectionId = '1_intro';
+        let isUceMode = false;
+        let subIndex = 0;
+
+        // --- ELEMENTOS DOM ---
+        const navContainer = document.getElementById('sidebar-nav');
+        const contentArea = document.getElementById('app-content');
+        const headerTitle = document.getElementById('header-title');
+        const uceBtn = document.getElementById('uce-btn');
+        const uceIndicator = document.getElementById('uce-indicator');
+
+        // --- FUNCIONES CORE ---
+
+        function init() {
+            renderSidebar();
+            goToSection('1_intro');
+        }
+
+        function toggleUceMode() {
+            isUceMode = !isUceMode;
+            if(isUceMode) {
+                uceBtn.classList.remove('bg-slate-800', 'text-purple-300');
+                uceBtn.classList.add('bg-pink-600', 'text-white', 'border-pink-500');
+                uceIndicator.classList.remove('hidden');
+                uceIndicator.classList.add('flex');
+            } else {
+                uceBtn.classList.add('bg-slate-800', 'text-purple-300');
+                uceBtn.classList.remove('bg-pink-600', 'text-white', 'border-pink-500');
+                uceIndicator.classList.add('hidden');
+                uceIndicator.classList.remove('flex');
+            }
+            renderContent(); 
+        }
+
+        function goToSection(id) {
+            currentSectionId = id;
+            subIndex = 0; 
+            renderSidebar();
+            
+            const section = sections.find(s => s.id === id);
+            headerTitle.innerText = section.title;
+            
+            renderContent();
+            
+            // Auto scroll to top when changing section
+            contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextSub() {
+            subIndex++;
+            renderContent();
+            contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        function prevSub() {
+            subIndex--;
+            renderContent();
+            contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- RENDERIZADO VISUAL ---
+
+        function renderSidebar() {
+            navContainer.innerHTML = '';
+            sections.forEach(sec => {
+                const isActive = sec.id === currentSectionId;
+                const btn = document.createElement('button');
+                btn.onclick = () => goToSection(sec.id);
+                btn.className = `flex flex-col text-left p-4 rounded-xl transition-all duration-300 border-2 ${isActive ? 'bg-slate-800 border-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.3)]' : 'bg-transparent border-transparent hover:bg-slate-800/50 hover:border-slate-700'}`;
+                btn.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0 ${isActive ? 'bg-purple-500 text-white' : 'bg-slate-800 text-slate-400'}">
+                            <i class="fa-solid ${sec.icon}"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-base lg:text-lg ${isActive ? 'text-white' : 'text-slate-300'}">${sec.title}</h3>
+                            <span class="text-xs lg:text-sm font-bold ${isActive ? 'text-purple-400' : 'text-slate-500'}"><i class="fa-regular fa-clock"></i> ${sec.time}</span>
+                        </div>
+                    </div>
+                `;
+                navContainer.appendChild(btn);
+            });
+        }
+
+        function renderContent() {
+            contentArea.innerHTML = ''; 
+            const sec = currentSectionId;
+
+            if (sec === '1_intro') renderIntro();
+            else if (sec === '2_ideas') renderIdeas();
+            else if (sec === '3_thanos') renderThanos();
+            else if (sec === '4_pasillo') renderPasillo();
+            else if (sec === '5_esquinas') renderEsquinas();
+            else if (sec === '6_cierre') renderCierre();
+        }
+
+        // --- PANTALLAS ESPECÍFICAS ---
+        // Nota: Añadido "m-auto py-10" a los contenedores principales para el scroll perfecto
+
+        function renderIntro() {
+            const standardText = "¡Trabajos de Sostenibilidad entregados! Excelente esfuerzo analizando la ecodependencia. Ahora, pasamos de cuidar el planeta físico a cuidar nuestra mente.";
+            const uceText = "¡Trabajos entregados! Muy buen esfuerzo. Ahora vamos a dejar de hablar de basura y reciclaje para hablar de películas y videojuegos.";
+            const text = isUceMode ? uceText : standardText;
+
+            contentArea.innerHTML = `
+                <div class="text-center fade-in max-w-5xl m-auto py-10">
+                    <div class="inline-block p-4 rounded-3xl bg-emerald-500/10 border border-emerald-500/30 mb-8">
+                        <i class="fa-solid fa-check-circle text-4xl text-emerald-400"></i>
+                        <span class="text-emerald-400 font-bold text-xl lg:text-2xl ml-3 tracking-widest uppercase">UD5 Finalizada</span>
+                    </div>
+                    <h1 class="text-4xl lg:text-6xl xl:text-7xl font-black mb-10 text-white leading-tight">
+                        Arrancamos con la <br><span class="gradient-text">UD6: Dilemas a Escena</span>
+                    </h1>
+                    <p class="text-2xl lg:text-3xl text-slate-300 leading-relaxed font-light mb-16">${text}</p>
+                    
+                    <button onclick="goToSection('2_ideas')" class="bg-purple-600 hover:bg-purple-500 text-white px-8 py-4 lg:px-10 lg:py-5 rounded-2xl text-xl lg:text-2xl font-bold transition shadow-xl shadow-purple-600/30 flex items-center gap-4 mx-auto">
+                        Siguiente fase <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            `;
+        }
+
+        function renderIdeas() {
+            const standardText = "Piensa en tus 3 películas, series o videojuegos favoritos del momento.<br><br>¿Crees que te intentan enseñar lo que está bien y lo que está mal, o son solo diversión pura sin mensaje?";
+            const uceText = "Piensa en tu serie o videojuego favorito ahora mismo.<br><br>¿Crees que los creadores quieren enseñarte a ser buena persona, o solo quieren que te diviertas?";
+            const text = isUceMode ? uceText : standardText;
+
+            contentArea.innerHTML = `
+                <div class="text-center fade-in w-full max-w-6xl m-auto py-10">
+                    <i class="fa-solid fa-brain text-6xl lg:text-7xl text-blue-500 mb-8 drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]"></i>
+                    <h2 class="text-5xl lg:text-6xl font-black text-white mb-12">¿De qué nos alimentamos?</h2>
+                    
+                    <div class="bg-slate-800/80 border-2 border-slate-700 p-8 lg:p-12 rounded-3xl mb-12 shadow-2xl">
+                        <p class="text-2xl lg:text-4xl text-slate-200 leading-normal">${text}</p>
+                    </div>
+
+                    <div class="flex justify-center gap-6 mt-8">
+                        <button onclick="goToSection('3_thanos')" class="bg-purple-600 hover:bg-purple-500 text-white px-8 py-4 lg:px-10 lg:py-5 rounded-2xl text-xl lg:text-2xl font-bold transition shadow-xl flex items-center gap-4">
+                            Pasar al caso práctico <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderThanos() {
+            const standardText = "Thanos quería 'salvar el universo' porque los recursos se agotaban (como vimos en la UD5 con la ecodependencia). Su solución: eliminar a la mitad de la población con un chasquido para que los demás pudieran vivir bien.<br><br><span class='text-purple-400 font-bold'>¿El fin justifica los medios? ¿Es un monstruo o tomó una decisión ética imposible?</span>";
+            const uceText = "Thanos hizo desaparecer a la mitad de las personas del universo porque decía que no había comida ni sitio para todos.<br><br><span class='text-purple-400 font-bold'>¿Hizo algo bueno porque pensó en el futuro, o hizo algo horrible porque mató a gente?</span>";
+            const text = isUceMode ? uceText : standardText;
+
+            contentArea.innerHTML = `
+                <div class="flex flex-col lg:flex-row items-center gap-10 lg:gap-16 w-full max-w-7xl fade-in m-auto py-10">
+                    <div class="w-full lg:w-1/2 flex justify-center shrink-0">
+                        <div class="w-full aspect-video rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(168,85,247,0.3)] border-8 border-slate-900 bg-slate-950">
+                            <iframe w-full h-full class="w-full h-full" src="https://www.youtube.com/embed/HvgONCjP6bE" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                        </div>
+                    </div>
+                    <div class="w-full lg:w-1/2 text-center lg:text-left">
+                        <h2 class="text-5xl lg:text-7xl font-black text-white mb-8 uppercase tracking-tight">El Dilema de <span class="text-yellow-400">Thanos</span></h2>
+                        <div class="text-2xl lg:text-4xl text-slate-300 leading-normal border-l-8 border-purple-500 pl-6 lg:pl-8 bg-slate-800/30 p-6 lg:p-8 rounded-r-3xl text-left">
+                            ${text}
+                        </div>
+                        <button onclick="goToSection('4_pasillo')" class="mt-12 bg-slate-800 hover:bg-purple-600 border border-slate-600 text-white px-8 py-4 rounded-xl text-xl font-bold transition flex items-center gap-4 mx-auto lg:mx-0">
+                            ¡A moverse! Siguiente dinámica <i class="fa-solid fa-person-running"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPasillo() {
+            const data = pasilloData[subIndex];
+            const text = isUceMode ? data.uce : data.standard;
+            
+            contentArea.innerHTML = `
+                <div class="w-full max-w-7xl flex flex-col items-center text-center fade-in m-auto py-10">
+                    <div class="bg-slate-800 px-6 py-2 rounded-full border border-slate-700 mb-8 shrink-0">
+                        <span class="text-purple-400 font-bold tracking-widest uppercase text-lg lg:text-xl">Afirmación ${subIndex + 1} de ${pasilloData.length}</span>
+                    </div>
+                    
+                    <h2 class="text-4xl md:text-5xl lg:text-6xl font-black leading-tight mb-16 lg:mb-20 flex items-center justify-center text-white w-full px-4 lg:px-10 shrink-0">
+                        "${text}"
+                    </h2>
+                    
+                    <div class="flex flex-col md:flex-row w-full justify-between items-stretch gap-8 relative shrink-0">
+                        <!-- Left Side -->
+                        <div class="w-full md:w-2/5 bg-gradient-to-b md:bg-gradient-to-r from-red-600/90 to-slate-800/50 p-6 lg:p-8 rounded-t-3xl md:rounded-t-none md:rounded-l-full border-t-8 md:border-t-0 md:border-l-8 border-red-500 text-center md:text-left shadow-lg">
+                            <h3 class="text-2xl lg:text-3xl xl:text-4xl font-black text-white flex flex-col md:flex-row items-center justify-center md:justify-start gap-4 h-full">
+                                <i class="fa-solid fa-arrow-left text-4xl lg:text-5xl hidden md:block"></i>
+                                <i class="fa-solid fa-arrow-up text-4xl lg:text-5xl block md:hidden"></i>
+                                ${data.leftLabel}
+                            </h3>
+                        </div>
+                        
+                        <!-- Center Icon (Hidden on small screens to avoid clutter) -->
+                        <div class="hidden md:flex absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10 bg-slate-900 border-4 border-purple-500 p-6 rounded-full shadow-2xl items-center justify-center">
+                            <i class="fa-solid fa-arrows-left-right text-4xl text-purple-400"></i>
+                        </div>
+
+                        <!-- Right Side -->
+                        <div class="w-full md:w-2/5 bg-gradient-to-t md:bg-gradient-to-l from-emerald-600/90 to-slate-800/50 p-6 lg:p-8 rounded-b-3xl md:rounded-b-none md:rounded-r-full border-b-8 md:border-b-0 md:border-r-8 border-emerald-500 text-center md:text-right shadow-lg">
+                            <h3 class="text-2xl lg:text-3xl xl:text-4xl font-black text-white flex flex-col md:flex-row items-center justify-center md:justify-end gap-4 h-full">
+                                ${data.rightLabel} 
+                                <i class="fa-solid fa-arrow-right text-4xl lg:text-5xl hidden md:block"></i>
+                                <i class="fa-solid fa-arrow-down text-4xl lg:text-5xl block md:hidden"></i>
+                            </h3>
+                        </div>
+                    </div>
+
+                    <!-- Navegación inferior Pasillo -->
+                    <div class="mt-16 flex flex-wrap justify-center gap-4 shrink-0">
+                        ${subIndex > 0 ? `<button onclick="prevSub()" class="bg-slate-800 px-6 py-3 rounded-lg text-white font-bold hover:bg-slate-700 text-lg"><i class="fa-solid fa-chevron-left"></i> Anterior</button>` : ''}
+                        
+                        ${subIndex < pasilloData.length - 1 ? 
+                            `<button onclick="nextSub()" class="bg-purple-600 px-6 py-3 rounded-lg text-white font-bold shadow-lg hover:bg-purple-500 text-lg">Siguiente Afirmación <i class="fa-solid fa-chevron-right"></i></button>` : 
+                            `<button onclick="goToSection('5_esquinas')" class="bg-pink-600 px-8 py-3 rounded-lg text-white font-bold shadow-lg hover:bg-pink-500 text-xl">Ir a 4 Esquinas <i class="fa-solid fa-forward"></i></button>`
+                        }
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderEsquinas() {
+            const data = esquinasData[subIndex];
+            const text = isUceMode ? data.uce : data.standard;
+            
+            contentArea.innerHTML = `
+                <div class="w-full max-w-screen-2xl flex flex-col fade-in m-auto py-10">
+                    
+                    <div class="bg-slate-800/80 border-2 border-slate-700 p-6 lg:p-8 rounded-3xl mb-8 shadow-2xl relative shrink-0">
+                        <div class="absolute right-8 top-8 text-6xl text-purple-500/20 hidden md:block">
+                            <i class="fa-solid fa-scale-balanced"></i>
+                        </div>
+                        <span class="text-purple-400 font-bold tracking-widest uppercase mb-2 block text-lg lg:text-xl">El Dilema</span>
+                        <h2 class="text-3xl md:text-4xl lg:text-5xl font-black leading-snug text-white w-full md:w-11/12">
+                            ${text}
+                        </h2>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full shrink-0">
+                        <!-- Esquina 1 -->
+                        <div class="corner-box bg-slate-800/90 border-t-8 border-blue-500 p-6 lg:p-8 rounded-3xl flex items-center gap-6 shadow-xl">
+                            <div class="bg-blue-500/20 text-blue-400 w-16 h-16 lg:w-24 lg:h-24 rounded-full flex items-center justify-center text-3xl lg:text-5xl font-black shrink-0 shadow-inner">1</div>
+                            <p class="text-xl lg:text-3xl text-slate-200 font-medium leading-tight">${isUceMode ? data.options[0].uce : data.options[0].standard}</p>
+                        </div>
+                        
+                        <!-- Esquina 2 -->
+                        <div class="corner-box bg-slate-800/90 border-t-8 border-red-500 p-6 lg:p-8 rounded-3xl flex items-center gap-6 shadow-xl">
+                            <div class="bg-red-500/20 text-red-400 w-16 h-16 lg:w-24 lg:h-24 rounded-full flex items-center justify-center text-3xl lg:text-5xl font-black shrink-0 shadow-inner">2</div>
+                            <p class="text-xl lg:text-3xl text-slate-200 font-medium leading-tight">${isUceMode ? data.options[1].uce : data.options[1].standard}</p>
+                        </div>
+
+                        <!-- Esquina 3 -->
+                        <div class="corner-box bg-slate-800/90 border-b-8 border-emerald-500 p-6 lg:p-8 rounded-3xl flex items-center gap-6 shadow-xl">
+                            <div class="bg-emerald-500/20 text-emerald-400 w-16 h-16 lg:w-24 lg:h-24 rounded-full flex items-center justify-center text-3xl lg:text-5xl font-black shrink-0 shadow-inner">3</div>
+                            <p class="text-xl lg:text-3xl text-slate-200 font-medium leading-tight">${isUceMode ? data.options[2].uce : data.options[2].standard}</p>
+                        </div>
+
+                        <!-- Esquina 4 -->
+                        <div class="corner-box bg-slate-800/90 border-b-8 border-yellow-500 p-6 lg:p-8 rounded-3xl flex items-center gap-6 shadow-xl">
+                            <div class="bg-yellow-500/20 text-yellow-400 w-16 h-16 lg:w-24 lg:h-24 rounded-full flex items-center justify-center text-3xl lg:text-5xl font-black shrink-0 shadow-inner">4</div>
+                            <p class="text-xl lg:text-3xl text-slate-200 font-medium leading-tight">${isUceMode ? data.options[3].uce : data.options[3].standard}</p>
+                        </div>
+                    </div>
+
+                     <!-- Navegación inferior Esquinas -->
+                     <div class="mt-12 flex justify-center lg:justify-end shrink-0">
+                        <button onclick="goToSection('6_cierre')" class="bg-purple-600 px-8 py-4 rounded-xl text-white font-black shadow-[0_0_20px_rgba(168,85,247,0.5)] hover:bg-purple-500 text-xl lg:text-2xl flex items-center gap-3 transition hover:scale-105">
+                            Cierre de clase <i class="fa-solid fa-flag-checkered"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderCierre() {
+            const standardText = "Piensa en una escena de tu serie, película, anime o videojuego favorito donde el protagonista haya tenido que tomar una decisión muy difícil (un dilema ético).<br><br>Tráela apuntada para debatirla en la próxima clase.";
+            const uceText = "Acuérdate de un personaje de tu serie o juego favorito que tuvo que elegir entre hacer algo bueno o hacer algo malo.<br><br>Mañana nos lo cuentas en clase.";
+            const text = isUceMode ? uceText : standardText;
+
+            contentArea.innerHTML = `
+                <div class="text-center fade-in w-full max-w-5xl m-auto py-10">
+                    <div class="mb-10 text-7xl lg:text-8xl text-pink-500 drop-shadow-[0_0_20px_rgba(236,72,153,0.5)]">
+                        <i class="fa-solid fa-house-user"></i>
+                    </div>
+                    <h2 class="text-5xl lg:text-7xl font-black text-white mb-12 uppercase tracking-tight">Misión para casa</h2>
+                    
+                    <div class="bg-slate-800/80 border-l-8 border-pink-500 p-8 lg:p-12 rounded-r-3xl rounded-l-none mb-12 shadow-2xl text-left inline-block">
+                        <p class="text-2xl lg:text-4xl text-slate-200 leading-relaxed font-medium">${text}</p>
+                    </div>
+
+                    <p class="text-slate-500 text-xl lg:text-2xl font-bold tracking-widest uppercase mt-8">¡Buen trabajo hoy!</p>
+                </div>
+            `;
+        }
+
+        // --- INICIALIZAR ---
+        init();
+    </script>
+</body>
+</html>
